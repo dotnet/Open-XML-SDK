@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Microsoft. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using DocumentFormat.OpenXml.Features;
 using System;
 using System.IO;
 using System.Xml;
@@ -11,17 +12,17 @@ namespace DocumentFormat.OpenXml
     {
         private readonly XmlWriter _writer;
 
-        public XmlDOMTextWriter(Stream stream)
+        public XmlDOMTextWriter(Stream stream, IXmlWriterFactoryFeature factory)
         {
-            _writer = Create(stream);
+            _writer = factory.Create(stream, settings: null);
         }
 
-        public XmlDOMTextWriter(Stream stream, XmlWriterSettings settings)
+        public XmlDOMTextWriter(Stream stream, XmlWriterSettings settings, IXmlWriterFactoryFeature factory)
         {
-            _writer = Create(stream, settings);
+            _writer = factory.Create(stream, settings);
         }
 
-        public XmlDOMTextWriter(TextWriter w)
+        public XmlDOMTextWriter(TextWriter w, IXmlWriterFactoryFeature factory)
         {
             var xwSettings = new XmlWriterSettings
             {
@@ -30,7 +31,7 @@ namespace DocumentFormat.OpenXml
                 ConformanceLevel = ConformanceLevel.Fragment,
             };
 
-            _writer = Create(w, xwSettings);
+            _writer = factory.Create(w, xwSettings);
         }
 
         public override WriteState WriteState => _writer.WriteState;

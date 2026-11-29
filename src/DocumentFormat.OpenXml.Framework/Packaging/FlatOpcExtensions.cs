@@ -206,7 +206,7 @@ public static class FlatOpcExtensions
         var part = CreatePackagePart(flatOpcPart, package);
 
         using var stream = part.GetStream(FileMode.Create);
-        using var xmlWriter = new XmlDOMTextWriter(stream);
+        using var xmlWriter = new XmlDOMTextWriter(stream, DefaultXmlWriterFactoryFeature.Instance);
 
         XElement rootElement = flatOpcPart.Elements(Pkg + "xmlData").Elements().First();
         rootElement.WriteTo(xmlWriter);

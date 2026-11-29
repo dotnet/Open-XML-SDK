@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Microsoft. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using DocumentFormat.OpenXml.Features;
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -86,7 +87,7 @@ namespace DocumentFormat.OpenXml
                 {
                     using (StringWriter w = new StringWriter(CultureInfo.InvariantCulture))
                     {
-                        using (XmlDOMTextWriter writer2 = new XmlDOMTextWriter(w))
+                        using (XmlDOMTextWriter writer2 = new XmlDOMTextWriter(w, Features.GetRequired<IXmlWriterFactoryFeature>()))
                         {
                             WriteContentTo(writer2);
                         }

@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Microsoft. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using DocumentFormat.OpenXml.Features;
 using DocumentFormat.OpenXml.Framework;
 using System;
 using System.Collections.Generic;
@@ -147,7 +148,7 @@ namespace DocumentFormat.OpenXml
                     // because XmlReader can not be created on InnerXml ( InnerXml may have several root elements ).
                     using (var w = new StringWriter(CultureInfo.InvariantCulture))
                     {
-                        using (var writer2 = new XmlDOMTextWriter(w))
+                        using (var writer2 = new XmlDOMTextWriter(w, Features.GetRequired<IXmlWriterFactoryFeature>()))
                         {
                             writer2.WriteStartElement(Prefix, LocalName, NamespaceUri);
                             writer2.WriteRaw(value);
