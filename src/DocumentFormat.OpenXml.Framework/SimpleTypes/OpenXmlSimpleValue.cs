@@ -114,7 +114,13 @@ namespace DocumentFormat.OpenXml
         /// </summary>
         private protected abstract T Parse(string input);
 
-        internal sealed override bool IsValid => TryParse(InnerText, out _);
+        internal sealed override bool IsValid => IsValidText(InnerText);
+
+        /// <summary>
+        /// Determines whether the text is a valid lexical value for schema validation. Defaults to
+        /// <see cref="TryParse"/>, but may be stricter where <see cref="Parse"/> is lenient on load.
+        /// </summary>
+        private protected virtual bool IsValidText(string? input) => TryParse(input, out _);
 
         /// <summary>
         /// Convert the text to meaningful value with no exceptions
