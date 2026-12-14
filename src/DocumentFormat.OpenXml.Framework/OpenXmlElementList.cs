@@ -37,6 +37,11 @@ public readonly record struct OpenXmlElementList :
     {
         get
         {
+            if (_container is OpenXmlCompositeElement composite)
+            {
+                return composite.GetChildAt(index);
+            }
+
             foreach (var item in this)
             {
                 if (index == 0)
@@ -58,6 +63,11 @@ public readonly record struct OpenXmlElementList :
     {
         get
         {
+            if (_container is OpenXmlCompositeElement composite)
+            {
+                return composite.CountChildren();
+            }
+
             int num = 0;
             if (_container.HasChildren)
             {

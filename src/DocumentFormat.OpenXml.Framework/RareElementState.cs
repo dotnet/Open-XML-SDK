@@ -21,5 +21,11 @@ namespace DocumentFormat.OpenXml
         internal MarkupCompatibilityAttributes? McAttributes { get; set; }
 
         internal List<KeyValuePair<string, string>>? NsMappings { get; set; }
+
+        /// <summary>
+        /// Gets or sets the children of a composite element in order, created when a child is read by index and
+        /// removed when the children change.
+        /// </summary>
+        internal OpenXmlElement[]? ChildIndex { get; set; }
     }
 }

@@ -14,6 +14,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -29,7 +30,29 @@ namespace DocumentFormat.OpenXml
     {
         private RareElementState? _rareState;
 
-        private RareElementState RareState => _rareState ??= new();
+        private RareElementState RareState => _rareState ?? CreateRareState();
+
+        // Reading a child by index stores state, so readers on several threads may create it at once. The first one is kept.
+        private RareElementState CreateRareState()
+        {
+            Interlocked.CompareExchange(ref _rareState, new RareElementState(), null);
+
+            return _rareState;
+        }
+
+        private protected OpenXmlElement[]? ChildIndex
+        {
+            get => _rareState?.ChildIndex;
+            set => RareState.ChildIndex = value;
+        }
+
+        private protected void ClearChildIndex()
+        {
+            if (_rareState is not null)
+            {
+                _rareState.ChildIndex = null;
+            }
+        }
 
         // attributes not defined in schema
         private List<OpenXmlAttribute>? ExtendedAttributesField
