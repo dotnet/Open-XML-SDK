@@ -117,5 +117,31 @@ namespace DocumentFormat.OpenXml.Framework.Tests
                 Assert.Equal(v == version, resolver.HasVersion(nsFromNs, v));
             }
         }
+
+        [Fact]
+        public void GetVersionOfManyNamespacesFromManyThreads()
+        {
+            var expected = new (string Uri, FileFormatVersions Version)[]
+            {
+                ("http://schemas.openxmlformats.org/spreadsheetml/2006/main", FileFormatVersions.Office2007),
+                ("http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac", FileFormatVersions.Office2010),
+                ("http://schemas.microsoft.com/office/spreadsheetml/2014/revision", FileFormatVersions.Office2016),
+                ("http://schemas.openxmlformats.org/spreadsheetml/2006/7/main", FileFormatVersions.Office2007),
+                ("http://example.com/unknown", FileFormatVersions.None),
+            };
+            var resolver = new OpenXmlNamespaceResolver();
+
+            System.Threading.Tasks.Parallel.For(0, 8, thread =>
+            {
+                for (var i = 0; i < 10_000; i++)
+                {
+                    var (uri, version) = expected[(i + thread) % expected.Length];
+                    var copy = new string(uri.ToCharArray());
+
+                    Assert.Equal(version, resolver.GetVersion(new OpenXmlNamespace(uri)));
+                    Assert.Equal(version, resolver.GetVersion(new OpenXmlNamespace(copy)));
+                }
+            });
+        }
     }
 }
