@@ -140,7 +140,7 @@ namespace DocumentFormat.OpenXml
         public override string Name => BaseReader.Name;
 
         /// <inheritdoc/>
-        public override string NamespaceURI => ApplyStrictTranslation(BaseReader.NamespaceURI);
+        public override string NamespaceURI => TranslateNamespaceUri(BaseReader.NamespaceURI);
 
         /// <inheritdoc/>
         public override XmlNameTable NameTable => BaseReader.NameTable;
@@ -171,6 +171,26 @@ namespace DocumentFormat.OpenXml
         int IXmlLineInfo.LinePosition => XmlLineInfo.Get(BaseReader).LinePosition;
 
         bool IXmlLineInfo.HasLineInfo() => XmlLineInfo.Get(BaseReader).HasLineInfo();
+
+        // Nearly every node reports the same namespace string instance from the name table, so the last translation is kept
+        private string? _lastNamespaceUri;
+        private string _lastTranslatedNamespaceUri = string.Empty;
+
+        private string TranslateNamespaceUri(string uri)
+        {
+            if (uri.Length == 0)
+            {
+                return uri;
+            }
+
+            if (!ReferenceEquals(uri, _lastNamespaceUri))
+            {
+                _lastTranslatedNamespaceUri = ApplyStrictTranslation(uri);
+                _lastNamespaceUri = uri;
+            }
+
+            return _lastTranslatedNamespaceUri;
+        }
 
         private string ApplyStrictTranslation(OpenXmlNamespace ns)
         {

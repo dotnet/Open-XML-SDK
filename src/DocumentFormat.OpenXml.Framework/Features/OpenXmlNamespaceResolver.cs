@@ -182,8 +182,29 @@ internal partial class OpenXmlNamespaceResolver : IOpenXmlNamespaceResolver
     public bool TryGetExtendedNamespace(OpenXmlNamespace ns, out OpenXmlNamespace extNamespaceUri)
         => _extendedNamespaces.TryGetValue(ns, out extNamespaceUri);
 
+    // Parsing asks for the version of every element's namespace, and nearly every element of a part shares one namespace
+    // string instance from the reader's name table. The resolver is shared across threads, so the namespace and its version
+    // are published together in one object.
+    private VersionEntry? _lastVersion;
+
     /// <inheritdoc />
     public FileFormatVersions GetVersion(OpenXmlNamespace ns)
+    {
+        var last = _lastVersion;
+
+        if (last is not null && ReferenceEquals(last.Uri, ns.Uri))
+        {
+            return last.Version;
+        }
+
+        var version = LookupVersion(ns);
+
+        _lastVersion = new VersionEntry(ns.Uri, version);
+
+        return version;
+    }
+
+    private FileFormatVersions LookupVersion(OpenXmlNamespace ns)
     {
         var normalized = NormalizeNamespace(ns);
 
@@ -193,5 +214,18 @@ internal partial class OpenXmlNamespaceResolver : IOpenXmlNamespaceResolver
         }
 
         return FileFormatVersions.None;
+    }
+
+    private sealed class VersionEntry
+    {
+        public VersionEntry(string uri, FileFormatVersions version)
+        {
+            Uri = uri;
+            Version = version;
+        }
+
+        public string Uri { get; }
+
+        public FileFormatVersions Version { get; }
     }
 }
