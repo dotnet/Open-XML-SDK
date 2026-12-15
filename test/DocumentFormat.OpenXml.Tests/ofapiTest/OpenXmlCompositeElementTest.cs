@@ -238,5 +238,94 @@ namespace DocumentFormat.OpenXml.Tests
                 e => Assert.IsType<Spreadsheet.SheetViews>(e),
                 e => Assert.IsType<Spreadsheet.SheetData>(e));
         }
+
+        [Fact]
+        public void ChildElementsByIndexFollowEveryChange()
+        {
+            var body = new Body(Paragraphs("a", "b", "c"));
+
+            AssertIndexMatchesOrder(body, "a", "b", "c");
+
+            body.AppendChild(Paragraph("d"));
+            AssertIndexMatchesOrder(body, "a", "b", "c", "d");
+
+            body.PrependChild(Paragraph("z"));
+            AssertIndexMatchesOrder(body, "z", "a", "b", "c", "d");
+
+            body.InsertAfter(Paragraph("a2"), body.ChildElements[1]);
+            AssertIndexMatchesOrder(body, "z", "a", "a2", "b", "c", "d");
+
+            body.InsertBefore(Paragraph("c0"), body.ChildElements[4]);
+            AssertIndexMatchesOrder(body, "z", "a", "a2", "b", "c0", "c", "d");
+
+            body.InsertAt(Paragraph("m"), 3);
+            AssertIndexMatchesOrder(body, "z", "a", "a2", "m", "b", "c0", "c", "d");
+
+            body.RemoveChild(body.ChildElements[0]);
+            body.RemoveChild(body.ChildElements[6]);
+            AssertIndexMatchesOrder(body, "a", "a2", "m", "b", "c0", "c");
+
+            body.ReplaceChild(Paragraph("r"), body.ChildElements[2]);
+            AssertIndexMatchesOrder(body, "a", "a2", "r", "b", "c0", "c");
+
+            body.InnerXml = "<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:r><w:t>x</w:t></w:r></w:p>";
+            AssertIndexMatchesOrder(body, "x");
+
+            body.RemoveAllChildren();
+            AssertIndexMatchesOrder(body);
+        }
+
+        [Fact]
+        public void ChildElementsByIndexOfUnparsedElement()
+        {
+            var body = new Body("<w:body xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:p><w:r><w:t>x</w:t></w:r></w:p><w:p><w:r><w:t>y</w:t></w:r></w:p></w:body>");
+
+            AssertIndexMatchesOrder(body, "x", "y");
+        }
+
+        [Fact]
+        public void ChildElementsByIndexFromManyThreads()
+        {
+            var labels = new string[1_000];
+
+            for (var i = 0; i < labels.Length; i++)
+            {
+                labels[i] = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            var body = new Body(Paragraphs(labels));
+
+            System.Threading.Tasks.Parallel.For(0, 8, thread =>
+            {
+                var children = body.ChildElements;
+
+                for (var i = labels.Length - 1; i >= 0; i--)
+                {
+                    Assert.Equal(labels[i], children[i].InnerText);
+                }
+
+                Assert.Equal(labels.Length, children.Count);
+            });
+        }
+
+        private static Paragraph Paragraph(string text) => new(new Run(new Text(text)));
+
+        private static OpenXmlElement[] Paragraphs(params string[] texts)
+            => System.Array.ConvertAll(texts, text => (OpenXmlElement)Paragraph(text));
+
+        private static void AssertIndexMatchesOrder(OpenXmlElement parent, params string[] expected)
+        {
+            var children = parent.ChildElements;
+
+            Assert.Equal(expected.Length, children.Count);
+
+            for (var i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i], children[i].InnerText);
+            }
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => children[expected.Length]);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => children[-1]);
+        }
     }
 }
