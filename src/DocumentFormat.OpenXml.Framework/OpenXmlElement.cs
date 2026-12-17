@@ -14,6 +14,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+#if FEATURE_ASYNC_SAX_XML
+using System.Threading.Tasks;
+#endif
 using System.Xml;
 using System.Xml.Linq;
 
@@ -330,6 +333,11 @@ namespace DocumentFormat.OpenXml
         /// <summary>
         /// Gets the namespace prefix of current element.
         /// </summary>
+        /// <remarks>
+        /// This is never empty for an element in a namespace. When the element's namespace is declared as the default
+        /// namespace (<c>xmlns="uri"</c>), the element is written unprefixed, but this still returns the prefix declared
+        /// for the namespace in scope, else the built-in prefix such as <c>x</c>.
+        /// </remarks>
         public virtual string Prefix
         {
             get
@@ -733,12 +741,12 @@ namespace DocumentFormat.OpenXml
         /// <summary>
         /// Adds a namespace declaration to the current node.
         /// </summary>
-        /// <param name="prefix">The prefix.</param>
+        /// <param name="prefix">The prefix. An empty prefix declares the default namespace (<c>xmlns="uri"</c>).</param>
         /// <param name="uri">The uri.</param>
         /// <exception cref="InvalidOperationException">Thrown if the prefix is already used in the current node.</exception>
         public void AddNamespaceDeclaration(string prefix, string uri)
         {
-            if (string.IsNullOrEmpty(prefix))
+            if (prefix is null)
             {
                 throw new ArgumentNullException(nameof(prefix));
             }
@@ -770,10 +778,10 @@ namespace DocumentFormat.OpenXml
         /// <summary>
         /// Removes the namespace declaration for the specified prefix. Removes nothing if there is no prefix.
         /// </summary>
-        /// <param name="prefix"></param>
+        /// <param name="prefix">The prefix. An empty prefix removes the default namespace declaration.</param>
         public void RemoveNamespaceDeclaration(string prefix)
         {
-            if (string.IsNullOrEmpty(prefix))
+            if (prefix is null)
             {
                 throw new ArgumentNullException(nameof(prefix));
             }
@@ -1080,23 +1088,7 @@ namespace DocumentFormat.OpenXml
 
             if (XmlParsed)
             {
-                // check the namespace mapping defined in this node first. because till now xmlWriter don't know the mapping defined in the current node.
-                var prefix = LookupPrefixLocal(NamespaceUri);
-
-                // if not defined in the current node, try the xmlWriter
-                if (string.IsNullOrEmpty(prefix))
-                {
-                    prefix = xmlWriter.LookupPrefix(NamespaceUri);
-                }
-
-                // if xmlWriter didn't find it, it means the node is constructed by user and is not in the tree yet
-                // in this case, we use the predefined prefix
-                if (string.IsNullOrEmpty(prefix))
-                {
-                    prefix = Features.GetNamespaceResolver().LookupPrefix(QName.Namespace.Uri);
-                }
-
-                xmlWriter.WriteStartElement(prefix, LocalName, NamespaceUri);
+                xmlWriter.WriteStartElement(ResolveWritePrefix(xmlWriter), LocalName, NamespaceUri);
                 WriteAttributesTo(xmlWriter);
                 WriteContentTo(xmlWriter);
                 xmlWriter.WriteEndElement();
@@ -1106,6 +1098,74 @@ namespace DocumentFormat.OpenXml
                 xmlWriter.WriteRaw(RawOuterXml);
             }
         }
+
+        /// <summary>
+        /// Gets the prefix this element's start tag is written with: its own declaration for its namespace,
+        /// else the namespace binding in scope in <paramref name="xmlWriter"/>, else the built-in prefix.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="XmlWriter.LookupPrefix(string)"/> answers <c>null</c> when the namespace is unbound and the
+        /// empty string when it is the default namespace in scope. The default namespace is used unless this
+        /// element's own start tag declares a different one, which would capture the unprefixed name.
+        /// </remarks>
+        internal virtual string ResolveWritePrefix(XmlWriter xmlWriter)
+        {
+            MakeSureParsed();
+
+            var prefix = LookupPrefixLocal(NamespaceUri);
+
+            if (!string.IsNullOrEmpty(prefix))
+            {
+                return prefix!;
+            }
+
+            var ownDefault = LookupNamespaceLocal(string.Empty);
+
+            // The declaration is written after the start tag, so the writer cannot know it yet.
+            if (ownDefault == NamespaceUri)
+            {
+                return string.Empty;
+            }
+
+            prefix = xmlWriter.LookupPrefix(NamespaceUri);
+
+            if (prefix is not null)
+            {
+                if (prefix.Length > 0)
+                {
+                    return prefix;
+                }
+
+                if (ownDefault is null)
+                {
+                    return prefix;
+                }
+            }
+
+            return Features.GetNamespaceResolver().LookupPrefix(QName.Namespace.Uri) ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Writes a namespace declaration attribute, <c>xmlns:prefix="uri"</c> or, for an empty prefix, <c>xmlns="uri"</c>.
+        /// </summary>
+        internal static void WriteNamespaceDeclaration(XmlWriter xmlWriter, string prefix, string uri)
+        {
+            if (prefix.Length == 0)
+            {
+                xmlWriter.WriteAttributeString(string.Empty, OpenXmlElementContext.XmlnsPrefix, null, uri);
+            }
+            else
+            {
+                xmlWriter.WriteAttributeString(OpenXmlElementContext.XmlnsPrefix, prefix, OpenXmlElementContext.XmlnsUri, uri);
+            }
+        }
+
+#if FEATURE_ASYNC_SAX_XML
+        internal static Task WriteNamespaceDeclarationAsync(XmlWriter xmlWriter, string prefix, string uri)
+            => prefix.Length == 0
+                ? xmlWriter.WriteAttributeStringAsync(string.Empty, OpenXmlElementContext.XmlnsPrefix, null, uri)
+                : xmlWriter.WriteAttributeStringAsync(OpenXmlElementContext.XmlnsPrefix, prefix, OpenXmlElementContext.XmlnsUri, uri);
+#endif
 
         /// <summary>
         /// Appends each element from a list of elements to the end of the current element's list of child elements.
@@ -1459,7 +1519,7 @@ namespace DocumentFormat.OpenXml
             {
                 foreach (var item in NamespaceDeclField)
                 {
-                    xmlWriter.WriteAttributeString(OpenXmlElementContext.XmlnsPrefix, item.Key, OpenXmlElementContext.XmlnsUri, item.Value);
+                    WriteNamespaceDeclaration(xmlWriter, item.Key, item.Value);
                 }
             }
 
@@ -1580,15 +1640,17 @@ namespace DocumentFormat.OpenXml
                         }
                         else
                         {
-                            // don't add declaration for case like xmlns="global namespace uri"
-                            if (!string.IsNullOrEmpty(xmlReader.Prefix))
+                            // a default declaration, xmlns="uri" or the reset xmlns="", is dropped unless the caller opted in to keep it
+                            var isDefaultDeclaration = string.IsNullOrEmpty(xmlReader.Prefix);
+
+                            if (!isDefaultDeclaration || RootElementContext is { PreserveDefaultNamespace: true })
                             {
                                 if (NamespaceDeclField is null)
                                 {
                                     NamespaceDeclField = new List<KeyValuePair<string, string>>();
                                 }
 
-                                NamespaceDeclField.Add(new KeyValuePair<string, string>(xmlReader.LocalName, xmlReader.Value));
+                                NamespaceDeclField.Add(new KeyValuePair<string, string>(isDefaultDeclaration ? string.Empty : xmlReader.LocalName, xmlReader.Value));
                             }
                         }
                     }
@@ -2519,7 +2581,7 @@ namespace DocumentFormat.OpenXml
             {
                 for (var i = 0; i < NamespaceDeclField.Count; i++)
                 {
-                    if (NamespaceDeclField[i].Value == uri)
+                    if (NamespaceDeclField[i].Value == uri && NamespaceDeclField[i].Key.Length > 0)
                     {
                         return NamespaceDeclField[i].Key;
                     }
@@ -2547,9 +2609,11 @@ namespace DocumentFormat.OpenXml
             while (node is not null)
             {
                 var ret = node.LookupNamespaceLocal(prefix);
-                if (!string.IsNullOrEmpty(ret))
+
+                // An empty binding is a default namespace reset, xmlns="", which hides the ancestors' default.
+                if (ret is not null)
                 {
-                    return ret;
+                    return ret.Length > 0 ? ret : null;
                 }
 
                 node = node.Parent;

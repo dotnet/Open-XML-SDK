@@ -19,6 +19,8 @@ namespace DocumentFormat.OpenXml
 
         private MarkupCompatibilityProcessSettings? _mcSettings;
 
+        internal bool PreserveDefaultNamespace { get; set; }
+
         [AllowNull]
         internal MarkupCompatibilityProcessSettings MCSettings
         {

@@ -1,1 +1,3 @@
 ﻿#nullable enable
+DocumentFormat.OpenXml.Packaging.OpenSettings.PreserveDefaultNamespace.get -> bool
+DocumentFormat.OpenXml.Packaging.OpenSettings.PreserveDefaultNamespace.set -> void

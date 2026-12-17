@@ -32,6 +32,7 @@ namespace DocumentFormat.OpenXml.Packaging
             MarkupCompatibilityProcessSettings.TargetFileFormatVersions = other.MarkupCompatibilityProcessSettings.TargetFileFormatVersions;
             MaxCharactersInPart = other.MaxCharactersInPart;
             CompatibilityLevel = other.CompatibilityLevel;
+            PreserveDefaultNamespace = other.PreserveDefaultNamespace;
         }
 
         /// <summary>
@@ -74,5 +75,23 @@ namespace DocumentFormat.OpenXml.Packaging
         /// This property allows you to mitigate denial of service attacks where the attacker submits a package with an extremely large Open XML part. By limiting the size of the part, you can detect the attack and recover reliably.
         /// </remarks>
         public long MaxCharactersInPart { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether a default namespace declaration on an element, such as
+        /// <c>&lt;worksheet xmlns="..."&gt;</c>, is kept when a part is loaded.
+        /// The default value is false, which drops the declaration and writes the element names with their built-in prefix.
+        /// </summary>
+        /// <remarks>
+        /// When true, the declaration is available through <see cref="OpenXmlElement.NamespaceDeclarations"/> with an
+        /// empty prefix, and the element it is declared on and the typed elements below it are written unprefixed.
+        /// A reset, <c>xmlns=""</c>, is kept too.
+        /// <para>
+        /// It applies to the root element a part loads from the package. Elements parsed another way, such as by
+        /// setting <see cref="OpenXmlElement.OuterXml"/> or <see cref="OpenXmlElement.InnerXml"/>, and
+        /// <see cref="OpenXmlPartReader"/>, keep the earlier behavior and drop the declaration.
+        /// <see cref="OpenXmlElement.Prefix"/> still returns a non-empty prefix for an element written unprefixed.
+        /// </para>
+        /// </remarks>
+        public bool PreserveDefaultNamespace { get; set; }
     }
 }
