@@ -1125,6 +1125,19 @@ namespace DocumentFormat.OpenXml
         }
 
         /// <summary>
+        /// Appends an element to the end of the current element's list of child elements.
+        /// </summary>
+        /// <param name="newChild">The <see cref="OpenXmlElement"/> element to be appended.</param>
+        /// <remarks>
+        /// Without this overload, a call with a single element binds to <see cref="Append(OpenXmlElement[])"/>
+        /// and allocates a one-element array.
+        /// </remarks>
+        public void Append(OpenXmlElement newChild)
+        {
+            AppendChild(newChild);
+        }
+
+        /// <summary>
         /// Appends each element from an array of elements to the end of the current element's list of child elements.
         /// </summary>
         /// <param name="newChildren">The array of <see cref="OpenXmlElement"/> elements to be appended.</param>
