@@ -161,7 +161,9 @@ public class PackageUriHandlingTests
         var contents = GetPartContents(stream, Part1.Uri);
         var expected = GetRelationshipContents(Relationship1);
 
-        Assert.Equal(expected, contents);
+        // The expected text takes its line endings from this source file's checkout, while System.IO.Packaging
+        // writes the rewritten relationships part with Environment.NewLine, so the two need not match.
+        Assert.Equal(expected, contents, ignoreLineEndingDifferences: true);
     }
 
     private string GetPartContents(Stream stream, Uri uri)
