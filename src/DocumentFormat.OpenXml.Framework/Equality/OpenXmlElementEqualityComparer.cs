@@ -66,6 +66,13 @@ namespace DocumentFormat.OpenXml
                     return false;
                 }
             }
+            else if (x is OpenXmlUnknownElement unknownX)
+            {
+                if (!string.Equals(unknownX.Text, ((OpenXmlUnknownElement)y).Text, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
 
             if (x.HasChildren)
             {
@@ -93,20 +100,20 @@ namespace DocumentFormat.OpenXml
 
             for (int i = 0; i < x.ParsedState.Attributes.Length; i++)
             {
-                var tAttr = x.ParsedState.Attributes[i];
-                var oAttr = y.ParsedState.Attributes[i];
+                var first = x.ParsedState.Attributes[i].Value;
+                var second = y.ParsedState.Attributes[i].Value;
 
-                if ((tAttr.Value == null && oAttr.Value != null) || (tAttr.Value != null && oAttr.Value == null))
+                if (first == null || second == null)
                 {
-                    return false;
-                }
+                    if (first != second)
+                    {
+                        return false;
+                    }
 
-                if (tAttr.Value == null)
-                {
                     continue;
                 }
 
-                if (!tAttr.Value.Equals(oAttr.Value))
+                if (!AttributeValueEquals(first, second))
                 {
                     return false;
                 }
@@ -114,6 +121,37 @@ namespace DocumentFormat.OpenXml
 
             return true;
         }
+
+        /// <summary>
+        /// Compares two attribute values without throwing for values whose text cannot be parsed.
+        /// Values with identical text are equal; otherwise valid values are compared by their typed value.
+        /// <see cref="ListValue{T}"/> has no value equality, so it is compared by text only.
+        /// </summary>
+        private static bool AttributeValueEquals(OpenXmlSimpleType first, OpenXmlSimpleType second)
+        {
+            if (string.Equals(first.InnerText, second.InnerText, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return HasValueEquality(first) && first.IsValid && second.IsValid && first.Equals(second);
+        }
+
+        /// <summary>
+        /// Hash code consistent with <see cref="AttributeValueEquals"/>: valid values hash by typed value,
+        /// everything else by text.
+        /// </summary>
+        private static int AttributeValueHashCode(OpenXmlSimpleType value)
+        {
+            if (HasValueEquality(value) && value.IsValid)
+            {
+                return value.GetHashCode();
+            }
+
+            return StringComparer.Ordinal.GetHashCode(value.InnerText ?? string.Empty);
+        }
+
+        private static bool HasValueEquality(OpenXmlSimpleType value) => value is not System.Collections.IEnumerable;
 
         /// <summary>
         /// Handles checking of all options that changes the behavior of equality based on options in <see cref="OpenXmlElementEqualityOptions"/>.
@@ -198,10 +236,18 @@ namespace DocumentFormat.OpenXml
 
             for (int i = 0; i < obj.ParsedState.Attributes.Length; i++)
             {
-                if (obj.ParsedState.Attributes[i].Value != null)
+                var value = obj.ParsedState.Attributes[i].Value;
+                if (value != null)
                 {
-                    hc.Add(obj.ParsedState.Attributes[i].Value);
+                    hc.Add(AttributeValueHashCode(value));
                 }
+            }
+
+            if (obj is OpenXmlUnknownElement unknown)
+            {
+                hc.Add(unknown.NamespaceUri, StringComparer.Ordinal);
+                hc.Add(unknown.LocalName, StringComparer.Ordinal);
+                hc.Add(unknown.Text, StringComparer.Ordinal);
             }
 
             if (this.Options.IncludeExtendedAttributes)
@@ -225,12 +271,33 @@ namespace DocumentFormat.OpenXml
 
         private static bool PrefixAndQNameEqual(OpenXmlElement x, OpenXmlElement y, OpenXmlElementEqualityOptions options)
         {
-            OpenXmlQualifiedName tQName = x.ParsedState.Metadata.Type.Name;
-            OpenXmlQualifiedName oQName = y.ParsedState.Metadata.Type.Name;
+            string turi;
+            string ouri;
 
-            if (!tQName.Equals(oQName))
+            if (x is OpenXmlUnknownElement)
             {
-                return false;
+                // Unknown elements share metadata, so compare the names they were created or parsed with.
+                turi = x.NamespaceUri;
+                ouri = y.NamespaceUri;
+
+                if (!string.Equals(turi, ouri, StringComparison.Ordinal)
+                    || !string.Equals(x.LocalName, y.LocalName, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                OpenXmlQualifiedName tQName = x.ParsedState.Metadata.Type.Name;
+                OpenXmlQualifiedName oQName = y.ParsedState.Metadata.Type.Name;
+
+                if (!tQName.Equals(oQName))
+                {
+                    return false;
+                }
+
+                turi = tQName.Namespace.Uri;
+                ouri = oQName.Namespace.Uri;
             }
 
             if (options.SkipPrefixComparison)
@@ -238,10 +305,7 @@ namespace DocumentFormat.OpenXml
                 return true;
             }
 
-            string turi = tQName.Namespace.Uri;
-            string ouri = oQName.Namespace.Uri;
-
-            var tPrefix = x.LookupPrefixLocal(ouri);
+            var tPrefix = x.LookupPrefixLocal(turi);
             var oPrefix = y.LookupPrefixLocal(ouri);
 
             if (string.IsNullOrEmpty(tPrefix))
