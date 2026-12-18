@@ -260,11 +260,16 @@ namespace DocumentFormat.OpenXml
                     return true;
                 }
 
-                foreach (var value in ParsedState.Attributes)
+                // The attribute state is created lazily. If it has not been created yet (after parsing above), no fixed
+                // attributes have been set, so avoid allocating it just to find that out.
+                if (!_state.IsEmpty)
                 {
-                    if (value.Value is not null)
+                    foreach (var value in _state.Attributes)
                     {
-                        return true;
+                        if (value.Value is not null)
+                        {
+                            return true;
+                        }
                     }
                 }
 
