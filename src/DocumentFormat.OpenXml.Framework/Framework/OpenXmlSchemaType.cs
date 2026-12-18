@@ -23,7 +23,7 @@ internal readonly struct OpenXmlSchemaType(OpenXmlQualifiedName name, OpenXmlQua
         return Type.CompareTo(other.Type);
     }
 
-    public bool Equals(OpenXmlSchemaType other) => Equals(Name, other.Name) && Equals(Type, other.Type);
+    public bool Equals(OpenXmlSchemaType other) => Name.Equals(other.Name) && Type.Equals(other.Type);
 
     public override bool Equals(object? obj) => obj is OpenXmlSchemaType t && Equals(t);
 

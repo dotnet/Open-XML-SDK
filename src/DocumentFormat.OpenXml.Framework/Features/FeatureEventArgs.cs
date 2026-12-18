@@ -3,6 +3,7 @@
 
 using DocumentFormat.OpenXml.Framework;
 using System;
+using System.Collections.Generic;
 
 namespace DocumentFormat.OpenXml.Features
 {
@@ -39,7 +40,7 @@ namespace DocumentFormat.OpenXml.Features
 
         /// <inheritdoc/>
         public bool Equals(FeatureEventArgs<TArg> other)
-            => Equals(Argument, other.Argument) && Equals(Type, other.Type);
+            => EqualityComparer<TArg>.Default.Equals(Argument, other.Argument) && Type == other.Type;
 
         /// <inheritdoc/>
         public override int GetHashCode() => HashCode.Combine(Argument, Type);
