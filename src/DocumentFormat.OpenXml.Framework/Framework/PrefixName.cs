@@ -48,15 +48,15 @@ internal readonly struct PrefixName
     /// <returns><see langword="true"/> if <paramref name="name"/> contains a single colon; otherwise <see langword="false"/>.</returns>
     public static bool TryParsePrefixed(string name, out PrefixName result)
     {
-        var idx = IndexOfColon(name);
+        var index = IndexOfColon(name);
 
-        if (idx < 0 || name.IndexOf(':', idx + 1) >= 0)
+        if (index < 0 || name.IndexOf(':', index + 1) >= 0)
         {
             result = default;
             return false;
         }
 
-        result = new(name.Substring(0, idx), name.Substring(idx + 1));
+        result = new(name.Substring(0, index), name.Substring(index + 1));
         return true;
     }
 
