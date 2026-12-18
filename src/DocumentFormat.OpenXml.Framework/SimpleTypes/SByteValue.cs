@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -42,6 +43,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(sbyte input) => XmlConvert.ToString(input);
 
         private protected override sbyte Parse(string input) => XmlConvert.ToSByte(input);
+
+        private protected override bool TryParse(string? input, out sbyte value)
+            => sbyte.TryParse(input, XmlConvertNumberStyles.Integer, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified <see cref="SByteValue"/> to an <see cref="sbyte"/> value.

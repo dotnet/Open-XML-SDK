@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -41,6 +42,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(short input) => XmlConvert.ToString(input);
 
         private protected override short Parse(string input) => XmlConvert.ToInt16(input);
+
+        private protected override bool TryParse(string? input, out short value)
+            => short.TryParse(input, XmlConvertNumberStyles.Integer, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified value to an <see cref="short"/> value.

@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -45,6 +46,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(byte input) => XmlConvert.ToString(input);
 
         private protected override byte Parse(string input) => XmlConvert.ToByte(input);
+
+        private protected override bool TryParse(string? input, out byte value)
+            => byte.TryParse(input, XmlConvertNumberStyles.UnsignedInteger, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified value to a <see cref="byte"/> value.

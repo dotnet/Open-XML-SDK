@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -42,6 +43,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(ulong input) => XmlConvert.ToString(input);
 
         private protected override ulong Parse(string input) => XmlConvert.ToUInt64(input);
+
+        private protected override bool TryParse(string? input, out ulong value)
+            => ulong.TryParse(input, XmlConvertNumberStyles.UnsignedInteger, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified <see cref="UInt64Value"/> object to a <see cref="ulong"/> value.

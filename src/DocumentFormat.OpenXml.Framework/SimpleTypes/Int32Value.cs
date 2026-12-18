@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -41,6 +42,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(int input) => XmlConvert.ToString(input);
 
         private protected override int Parse(string input) => XmlConvert.ToInt32(input);
+
+        private protected override bool TryParse(string? input, out int value)
+            => int.TryParse(input, XmlConvertNumberStyles.Integer, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified value to an <see cref="int"/> value.
