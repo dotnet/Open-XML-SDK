@@ -2277,6 +2277,50 @@ namespace DocumentFormat.OpenXml
         }
 
         /// <summary>
+        /// Writes the same attributes, in the same order and with the same prefixes, as <see cref="GetAttributes"/> returns,
+        /// without building an intermediate list.
+        /// </summary>
+        /// <param name="xmlWriter">The writer to write the attributes to.</param>
+        internal void WriteAttributeStrings(XmlWriter xmlWriter)
+        {
+            if (!HasAttributes)
+            {
+                return;
+            }
+
+            var resolver = Features.GetNamespaceResolver();
+
+            foreach (var attribute in ParsedState.Attributes)
+            {
+                if (attribute.Value is not null)
+                {
+                    var qname = attribute.Property.QName;
+                    var prefix = resolver.LookupPrefix(qname.Namespace.Uri) ?? string.Empty;
+                    xmlWriter.WriteAttributeString(prefix, qname.Name, qname.Namespace.Uri, attribute.Value.InnerText);
+                }
+            }
+
+            if (ExtendedAttributesField is not null)
+            {
+                foreach (var attribute in ExtendedAttributesField)
+                {
+                    xmlWriter.WriteAttributeString(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value);
+                }
+            }
+
+            if (MCAttributes is not null)
+            {
+                var markupCompatibilityAttributes = new List<OpenXmlAttribute>();
+                AddMCAttributes(markupCompatibilityAttributes);
+
+                foreach (var attribute in markupCompatibilityAttributes)
+                {
+                    xmlWriter.WriteAttributeString(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value);
+                }
+            }
+        }
+
+        /// <summary>
         /// Adds the MC attributes to the "attributes" collection.
         /// </summary>
         /// <param name="attributes"></param>

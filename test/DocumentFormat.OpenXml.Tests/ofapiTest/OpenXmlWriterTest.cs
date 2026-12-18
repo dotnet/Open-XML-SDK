@@ -16,6 +16,46 @@ namespace DocumentFormat.OpenXml.Tests
     /// </summary>
     public class OpenXmlWriterTest
     {
+        [Fact]
+        public void WriteStartElementWritesSameAttributesAsGetAttributes()
+        {
+            var paragraph = new Paragraph
+            {
+                RsidParagraphAddition = "00A1B2C3",
+                ParagraphId = "1A2B3C4D",
+                MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "w14" },
+            };
+            paragraph.SetAttribute(new OpenXmlAttribute("x", "custom", "urn:custom", "value"));
+
+            static string Write(System.Action<OpenXmlWriter> write)
+            {
+                using var stream = new MemoryStream();
+
+                using (var writer = OpenXmlWriter.Create(stream))
+                {
+                    write(writer);
+                }
+
+                return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+            }
+
+            var expected = Write(_ =>
+            {
+                _.WriteStartElement(new Paragraph(), paragraph.GetAttributes());
+                _.WriteEndElement();
+            });
+            var actual = Write(_ =>
+            {
+                _.WriteStartElement(paragraph);
+                _.WriteEndElement();
+            });
+
+            Assert.Contains("w:rsidR=\"00A1B2C3\"", actual);
+            Assert.Contains("x:custom=\"value\"", actual);
+            Assert.Contains("Ignorable=\"w14\"", actual);
+            Assert.Equal(expected, actual);
+        }
+
         /// <summary>
         /// A test for WriteString
         /// </summary>
