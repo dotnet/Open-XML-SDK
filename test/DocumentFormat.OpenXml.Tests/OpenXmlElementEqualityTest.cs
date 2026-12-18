@@ -294,5 +294,74 @@ namespace DocumentFormat.OpenXml.Tests
 
             Assert.Contains(para2, hs);
         }
+
+        private const string WordNamespace = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+
+        private static readonly IEqualityComparer<OpenXmlElement> ParsedComparer =
+            OpenXmlElementComparers.Create(new OpenXmlElementEqualityOptions { RequireParsed = true });
+
+        [Theory]
+        [InlineData("w:val=\"left\" w:pos=\"garbage\"", "w:val=\"left\" w:pos=\"garbage\"", true)]
+        [InlineData("w:val=\"left\" w:pos=\"garbage\"", "w:val=\"left\" w:pos=\"other\"", false)]
+        [InlineData("w:val=\"left\" w:pos=\"garbage\"", "w:val=\"left\" w:pos=\"100\"", false)]
+        [InlineData("w:val=\"left\" w:pos=\"100\"", "w:val=\"left\" w:pos=\" 100 \"", true)]
+        [InlineData("w:val=\"garbage\" w:pos=\"100\"", "w:val=\"garbage\" w:pos=\"100\"", true)]
+        [InlineData("w:val=\"garbage\" w:pos=\"100\"", "w:val=\"other\" w:pos=\"100\"", false)]
+        public void MalformedAttributeValuesDoNotThrow(string firstAttributes, string secondAttributes, bool expected)
+        {
+            var firstTab = new Tabs("<w:tabs " + WordNamespace + "><w:tab " + firstAttributes + "/></w:tabs>");
+            var secondTab = new Tabs("<w:tabs " + WordNamespace + "><w:tab " + secondAttributes + "/></w:tabs>");
+
+            Assert.Equal(expected, ParsedComparer.Equals(firstTab, secondTab));
+
+            var firstHash = ParsedComparer.GetHashCode(firstTab);
+            var secondHash = ParsedComparer.GetHashCode(secondTab);
+
+            if (expected)
+            {
+                Assert.Equal(firstHash, secondHash);
+            }
+        }
+
+        [Fact]
+        public void ListValueAttributesWithSameTextAreEqual()
+        {
+            const string xml = "<x:sheetView workbookViewId=\"0\" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><x:selection sqref=\"A1 B2:C3\"/></x:sheetView>";
+            var first = new DocumentFormat.OpenXml.Spreadsheet.SheetView(xml).GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Selection>()!;
+            var second = new DocumentFormat.OpenXml.Spreadsheet.SheetView(xml).GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Selection>()!;
+
+            Assert.Equal(first, second, ParsedComparer);
+            Assert.Equal(ParsedComparer.GetHashCode(first), ParsedComparer.GetHashCode(second));
+
+            second.SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1 B3" };
+
+            Assert.NotEqual(first, second, ParsedComparer);
+        }
+
+        [Theory]
+        [InlineData("<u:foo xmlns:u=\"urn:a\"/>", "<u:bar xmlns:u=\"urn:a\"/>")]
+        [InlineData("<u:foo xmlns:u=\"urn:a\"/>", "<u:foo xmlns:u=\"urn:b\"/>")]
+        [InlineData("<u:foo xmlns:u=\"urn:a\">one</u:foo>", "<u:foo xmlns:u=\"urn:a\">two</u:foo>")]
+        public void UnknownElementsWithDifferentNameOrTextAreNotEqual(string first, string second)
+        {
+            var firstParagraph = new Paragraph("<w:p " + WordNamespace + ">" + first + "</w:p>");
+            var secondParagraph = new Paragraph("<w:p " + WordNamespace + ">" + second + "</w:p>");
+
+            Assert.IsType<OpenXmlUnknownElement>(firstParagraph.FirstChild);
+            Assert.NotEqual(firstParagraph, secondParagraph, ParsedComparer);
+            Assert.NotEqual(firstParagraph.FirstChild, secondParagraph.FirstChild, ParsedComparer);
+            Assert.NotEqual(ParsedComparer.GetHashCode(firstParagraph.FirstChild!), ParsedComparer.GetHashCode(secondParagraph.FirstChild!));
+        }
+
+        [Fact]
+        public void IdenticalUnknownElementsAreEqual()
+        {
+            const string xml = "<w:p " + WordNamespace + "><u:foo u:a=\"1\" xmlns:u=\"urn:a\">one</u:foo></w:p>";
+            var first = new Paragraph(xml);
+            var second = new Paragraph(xml);
+
+            Assert.Equal(first, second, ParsedComparer);
+            Assert.Equal(ParsedComparer.GetHashCode(first), ParsedComparer.GetHashCode(second));
+        }
     }
 }
