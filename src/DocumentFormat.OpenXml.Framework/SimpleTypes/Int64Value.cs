@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -41,6 +42,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(long input) => XmlConvert.ToString(input);
 
         private protected override long Parse(string input) => XmlConvert.ToInt64(input);
+
+        private protected override bool TryParse(string? input, out long value)
+            => long.TryParse(input, XmlConvertNumberStyles.Integer, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified <see cref="Int64Value"/> to an <see cref="long"/> value.

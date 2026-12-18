@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -45,6 +46,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(decimal input) => XmlConvert.ToString(input);
 
         private protected override decimal Parse(string input) => XmlConvert.ToDecimal(input);
+
+        private protected override bool TryParse(string? input, out decimal value)
+            => decimal.TryParse(input, XmlConvertNumberStyles.Decimal, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified value to a <see cref="decimal"/> value.

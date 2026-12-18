@@ -3,6 +3,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 
 namespace DocumentFormat.OpenXml
@@ -42,6 +43,9 @@ namespace DocumentFormat.OpenXml
         private protected override string GetText(uint input) => XmlConvert.ToString(input);
 
         private protected override uint Parse(string input) => XmlConvert.ToUInt32(input);
+
+        private protected override bool TryParse(string? input, out uint value)
+            => uint.TryParse(input, XmlConvertNumberStyles.UnsignedInteger, NumberFormatInfo.InvariantInfo, out value);
 
         /// <summary>
         /// Implicitly converts the specified <see cref="UInt32Value"/> class to a <see cref="uint"/> value.
