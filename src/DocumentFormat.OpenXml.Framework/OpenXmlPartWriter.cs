@@ -281,14 +281,7 @@ namespace DocumentFormat.OpenXml
 
             _xmlWriter.WriteStartElement(elementObject.Prefix, elementObject.LocalName, elementObject.NamespaceUri);
 
-            if (elementObject.HasAttributes)
-            {
-                // write attributes
-                foreach (var attribute in elementObject.GetAttributes())
-                {
-                    _xmlWriter.WriteAttributeString(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value);
-                }
-            }
+            elementObject.WriteAttributeStrings(_xmlWriter);
 
             if (elementObject is OpenXmlLeafTextElement)
             {
