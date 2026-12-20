@@ -207,6 +207,11 @@ namespace DocumentFormat.OpenXml
             }
         }
 
+        /// <summary>
+        /// An unknown element has no built-in prefix to fall back on, so it is written with its own, as <see cref="WriteTo"/> does.
+        /// </summary>
+        internal override string ResolveWritePrefix(XmlWriter xmlWriter) => Prefix;
+
         /// <inheritdoc/>
         private protected override void LazyLoad(XmlReader xmlReader)
         {
