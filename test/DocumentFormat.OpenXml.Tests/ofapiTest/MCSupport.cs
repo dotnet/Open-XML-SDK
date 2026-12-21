@@ -14,6 +14,67 @@ namespace DocumentFormat.OpenXml.Tests
 {
     public class MCSupport
     {
+        [Theory]
+        [InlineData(FileFormatVersions.Office2007, false)]
+        [InlineData(FileFormatVersions.Office2010, true)]
+        [InlineData(FileFormatVersions.Office2013, true)]
+        [InlineData(FileFormatVersions.Microsoft365, true)]
+        public void ProcessIgnorableLigatures(FileFormatVersions version, bool supported)
+        {
+            var ligatures = new Office2010.Word.Ligatures { Val = Office2010.Word.LigaturesValues.StandardContextual };
+            var run = new Run(new RunProperties(ligatures), new Text("office"));
+            var document = new Document(new Body(new Paragraph(run)));
+            document.AddNamespaceDeclaration("w14", ligatures.NamespaceUri);
+            document.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "w14" };
+
+            var saved = ProcessAndSave(document, version);
+            var elements = saved.Descendants<Office2010.Word.Ligatures>();
+            if (supported)
+            {
+                Assert.Equal(Office2010.Word.LigaturesValues.StandardContextual, Assert.Single(elements).Val?.Value);
+            }
+            else
+            {
+                Assert.Empty(elements);
+            }
+        }
+
+        [Theory]
+        [InlineData(FileFormatVersions.Office2007, "fallback")]
+        [InlineData(FileFormatVersions.Office2010, "choice")]
+        [InlineData(FileFormatVersions.Office2013, "choice")]
+        public void ProcessChoiceWithEarlierNamespace(FileFormatVersions version, string expected)
+        {
+            var choice = new AlternateContentChoice(new Run(new Text("choice"))) { Requires = "w14" };
+            var fallback = new AlternateContentFallback(new Run(new Text("fallback")));
+            var document = new Document(new Body(new Paragraph(new AlternateContent(choice, fallback))));
+            document.AddNamespaceDeclaration("w14", new Office2010.Word.Ligatures().NamespaceUri);
+
+            Assert.Equal(expected, ProcessAndSave(document, version).InnerText);
+        }
+
+        private static Document ProcessAndSave(Document document, FileFormatVersions version)
+        {
+            using var stream = new MemoryStream();
+            using (var doc = WordprocessingDocument.Create(stream, WordprocessingDocumentType.Document))
+            {
+                doc.AddMainDocumentPart().Document = document;
+            }
+
+            var settings = new OpenSettings
+            {
+                MarkupCompatibilityProcessSettings = new MarkupCompatibilityProcessSettings(MarkupCompatibilityProcessMode.ProcessAllParts, version),
+            };
+
+            using (var processed = WordprocessingDocument.Open(stream, true, settings))
+            {
+                processed.Save();
+            }
+
+            using var saved = WordprocessingDocument.Open(stream, false);
+            return saved.MainDocumentPart.Document;
+        }
+
         /// <summary>
         /// Load MC attribute
         /// set attributes

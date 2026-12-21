@@ -15,6 +15,16 @@ namespace DocumentFormat.OpenXml.Framework.Tests
             Assert.Equal(168, resolver.GetNamespacesInScope(System.Xml.XmlNamespaceScope.All).Count);
         }
 
+        [Fact]
+        public void UnknownNamespaceIsNotSupported()
+        {
+            var resolver = new OpenXmlNamespaceResolver();
+            var ns = new OpenXmlNamespace("urn:unknown");
+
+            Assert.Equal(FileFormatVersions.None, resolver.GetVersion(ns));
+            Assert.False(resolver.HasVersion(ns, FileFormatVersions.Microsoft365));
+        }
+
         [InlineData("", "", FileFormatVersions.Office2007)]
         [InlineData("http://www.w3.org/XML/1998/namespace", "xml", FileFormatVersions.Office2007)]
         [InlineData("http://schemas.openxmlformats.org/package/2006/metadata/core-properties", "cp", FileFormatVersions.Office2007)]
@@ -111,10 +121,11 @@ namespace DocumentFormat.OpenXml.Framework.Tests
             Assert.Equal(ns, resolver.LookupNamespace(prefix));
             Assert.Equal(prefix, resolver.LookupPrefix(ns));
 
-            foreach (var v in FileFormatVersionExtensions.AllVersions)
+            Assert.Equal(version, resolver.GetVersion(nsFromNs));
+
+            foreach (var target in FileFormatVersionExtensions.AllVersions)
             {
-                Assert.Equal(v == version, resolver.GetVersion(nsFromNs) == v);
-                Assert.Equal(v == version, resolver.HasVersion(nsFromNs, v));
+                Assert.Equal(version.AndLater().Includes(target), resolver.HasVersion(nsFromNs, target));
             }
         }
     }

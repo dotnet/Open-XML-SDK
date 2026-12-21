@@ -357,7 +357,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -371,7 +371,7 @@ namespace DocumentFormat.OpenXml.Tests
                 var cnt = doc.MainDocumentPart.Document.Descendants().Count();
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -393,7 +393,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                     var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                    Assert.Equal(35, v.Validate(doc, TestContext.Current.CancellationToken).Count());
+                    Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
                 }
             }
         }
@@ -506,7 +506,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -529,7 +529,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -546,7 +546,8 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Equal(2, v.Validate(doc, TestContext.Current.CancellationToken).Count());
+                var error = Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Equal("Sem_InvalidRelationshipId", error.Id);
             }
         }
 
@@ -609,7 +610,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -626,7 +627,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -641,7 +642,7 @@ namespace DocumentFormat.OpenXml.Tests
                 var p = firstPara.LookupPrefix("http://schemas.openxmlformats.org/wordprocessingml/2006/main");
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -656,7 +657,7 @@ namespace DocumentFormat.OpenXml.Tests
                 var ns = firstPara.NamespaceDeclarations;
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -672,7 +673,7 @@ namespace DocumentFormat.OpenXml.Tests
                 var s2 = firstPara.InnerText;
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -687,7 +688,7 @@ namespace DocumentFormat.OpenXml.Tests
                 var s = firstPara.OuterXml;
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -706,7 +707,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -729,7 +730,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -745,7 +746,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -767,7 +768,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -787,7 +788,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Single(v.Validate(doc, TestContext.Current.CancellationToken));
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -807,12 +808,7 @@ namespace DocumentFormat.OpenXml.Tests
 
                 var v = new OpenXmlValidator(FileFormatVersions.Office2013);
 
-                Assert.Collection(
-                    v.Validate(doc, TestContext.Current.CancellationToken),
-                    e =>
-                    {
-                        Assert.Equal("Sem_UniqueAttributeValue", e.Id);
-                    });
+                Assert.Empty(v.Validate(doc, TestContext.Current.CancellationToken));
             }
         }
 
@@ -1220,7 +1216,7 @@ namespace DocumentFormat.OpenXml.Tests
         [Theory]
         [InlineData(FileFormatVersions.Office2007, 415)]
         [InlineData(FileFormatVersions.Office2010, 0)]
-        [InlineData(FileFormatVersions.Office2013, 1)]
+        [InlineData(FileFormatVersions.Office2013, 0)]
         public void W003_DocxValidation(FileFormatVersions version, int count)
         {
             using (var stream = GetStream(TestFiles.Document, false))
